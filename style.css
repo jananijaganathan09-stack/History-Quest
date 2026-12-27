@@ -16,15 +16,34 @@ body {
   place-items: center;
   overflow-x: hidden;
   background:
-    linear-gradient(rgba(4, 15, 25, 0.72), rgba(4, 15, 25, 0.92)),
-    repeating-linear-gradient(115deg, transparent 0 58px, rgba(239, 183, 98, 0.05) 59px 60px),
-    radial-gradient(circle at 50% 20%, #2f5d62, #09131f 60%);
+    linear-gradient(rgba(4, 15, 25, 0.68), rgba(4, 15, 25, 0.94)),
+    repeating-linear-gradient(115deg, transparent 0 58px, rgba(239, 183, 98, 0.045) 59px 60px),
+    radial-gradient(circle at 50% 18%, #3f7777 0%, #16343e 38%, #09131f 72%);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(239, 197, 110, 0.08), transparent 20%),
+    radial-gradient(circle at 82% 78%, rgba(79, 181, 164, 0.08), transparent 24%);
+  animation: atmosphere-breathe 9s ease-in-out infinite alternate;
 }
 
 .game-shell {
   width: min(94vw, 1080px);
   padding: 2.5rem 0;
   text-align: center;
+}
+
+.welcome-screen,
+.instructions-screen,
+.outcome-screen,
+.game-panel:not([hidden]) {
+  animation: screen-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .welcome-screen {
@@ -134,6 +153,7 @@ body {
   background: linear-gradient(to bottom, #efc56e 50%, #8fb3b5 50%);
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   transform: rotate(32deg);
+  animation: compass-sway 4.5s ease-in-out infinite;
 }
 
 h1 {
@@ -178,11 +198,15 @@ h1 {
   font-weight: 700;
   letter-spacing: 0.04em;
   cursor: pointer;
-  transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
+  transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease, border-color 180ms ease;
 }
 
 .button:hover {
   transform: translateY(-2px);
+}
+
+.button:active {
+  transform: translateY(0) scale(0.98);
 }
 
 .button:focus-visible,
@@ -313,6 +337,8 @@ canvas {
   display: flex;
   align-items: center;
   gap: 0.65rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .event-board-eyebrow {
@@ -339,6 +365,8 @@ canvas {
   color: #cbd8d6;
   font-family: Arial, sans-serif;
   white-space: nowrap;
+  background: rgba(4, 18, 27, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .event-score strong {
@@ -353,6 +381,8 @@ canvas {
   color: #cbd8d6;
   font-family: Arial, sans-serif;
   white-space: nowrap;
+  background: rgba(4, 18, 27, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .event-progress strong {
@@ -384,6 +414,8 @@ canvas {
   border-radius: 999px;
   color: #cbd8d6;
   white-space: nowrap;
+  background: rgba(4, 18, 27, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .event-timer strong {
@@ -411,6 +443,13 @@ canvas {
   color: #d7e2e0;
   font-family: Arial, sans-serif;
   line-height: 1.5;
+}
+
+.event-status.is-success,
+.event-status.is-error {
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  background: rgba(4, 18, 27, 0.52);
 }
 
 .event-status.is-success {
@@ -456,6 +495,7 @@ canvas {
   border: 2px dashed rgba(239, 197, 110, 0.42);
   border-radius: 15px;
   background: rgba(4, 18, 27, 0.45);
+  box-shadow: inset 0 0 24px rgba(239, 197, 110, 0.025);
   cursor: pointer;
   transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
 }
@@ -525,7 +565,9 @@ canvas {
   padding: 1.1rem;
   border: 1px solid rgba(239, 197, 110, 0.32);
   border-radius: 15px;
-  background: linear-gradient(145deg, #f4dfac, #dcb877);
+  background:
+    linear-gradient(115deg, transparent 0 72%, rgba(122, 76, 37, 0.09) 72% 73%, transparent 73%),
+    linear-gradient(145deg, #f8e8bd, #d8b36f);
   color: #24383b;
   font-family: Georgia, "Times New Roman", serif;
   text-align: left;
@@ -534,12 +576,27 @@ canvas {
   user-select: none;
   box-shadow: 0 9px 24px rgba(0, 0, 0, 0.24);
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  overflow: hidden;
+}
+
+.event-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
 }
 
 .event-card:hover {
   transform: translateY(-4px);
   border-color: #ffffff;
   box-shadow: 0 15px 32px rgba(0, 0, 0, 0.32);
+}
+
+.event-card:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
 }
 
 .event-card.is-selected {
@@ -564,6 +621,24 @@ canvas {
   border-color: #fb7185;
   background: linear-gradient(145deg, #fecdd3, #fda4af);
   box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.18), 0 12px 26px rgba(0, 0, 0, 0.28);
+}
+
+.event-card.is-correct::before,
+.event-card.is-incorrect::before {
+  content: "";
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.16);
+}
+
+.event-card.is-incorrect::before {
+  background: #fb7185;
+  box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.16);
 }
 
 .event-card:disabled {
@@ -650,6 +725,7 @@ canvas {
   font-size: clamp(3.5rem, 10vw, 6rem);
   line-height: 1;
   text-shadow: 0 8px 30px rgba(239, 197, 110, 0.28);
+  animation: outcome-glow 2.8s ease-in-out infinite;
 }
 
 .outcome-screen h2 {
@@ -683,6 +759,32 @@ canvas {
   0%, 100% { transform: translateX(0); }
   35% { transform: translateX(-5px); }
   70% { transform: translateX(5px); }
+}
+
+@keyframes screen-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes atmosphere-breathe {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+
+@keyframes compass-sway {
+  0%, 100% { transform: rotate(32deg); }
+  50% { transform: rotate(38deg); }
+}
+
+@keyframes outcome-glow {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(239, 197, 110, 0)); }
+  50% { transform: scale(1.06); filter: drop-shadow(0 0 18px rgba(239, 197, 110, 0.28)); }
 }
 
 .instructions-screen {
@@ -845,5 +947,16 @@ canvas {
 
   .instructions-actions {
     flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

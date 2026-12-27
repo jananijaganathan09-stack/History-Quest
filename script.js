@@ -11,6 +11,10 @@ const eventCardDeck = document.getElementById("eventCardDeck");
 const timelineSlots = document.getElementById("timelineSlots");
 const eventStatus = document.getElementById("eventStatus");
 const eventScore = document.getElementById("eventScore");
+const eventLevel = document.getElementById("eventLevel");
+const eventTimer = document.getElementById("eventTimer");
+const eventTime = document.getElementById("eventTime");
+const levelActionButton = document.getElementById("levelActionButton");
 
 const questions = [
   {
@@ -40,6 +44,11 @@ let feedback = "";
 let timelineScore = 0;
 let levelMistakes = 0;
 let perfectBonusAwarded = false;
+let currentLevel = 1;
+let levelState = "playing";
+let levelStartPosition = 1;
+let timeRemaining = 60;
+let timerIntervalId = null;
 let selectedEventCard = null;
 let dragState = null;
 let currentLevelEvents = [];
@@ -374,8 +383,74 @@ function startGame() {
   welcomeScreen.hidden = true;
   instructionsScreen.hidden = true;
   gamePanel.hidden = false;
-  initializeEventCards();
+  startLevel(1);
   render();
+}
+
+function startLevel(levelNumber) {
+  stopTimer();
+  currentLevel = levelNumber;
+  levelState = "playing";
+  timelineScore = 0;
+  levelMistakes = 0;
+  perfectBonusAwarded = false;
+  movementKeys.clear();
+  initializeEventCards(levelNumber);
+  levelActionButton.hidden = true;
+
+  if (levelNumber === 2) {
+    eventTimer.hidden = false;
+    startTimer();
+  } else {
+    eventTimer.hidden = true;
+  }
+}
+
+function updateTimerDisplay() {
+  const minutes = Math.floor(timeRemaining / 60);
+  const seconds = timeRemaining % 60;
+  eventTime.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  eventTimer.classList.toggle("is-warning", timeRemaining <= 10);
+}
+
+function stopTimer() {
+  if (timerIntervalId !== null) {
+    window.clearInterval(timerIntervalId);
+    timerIntervalId = null;
+  }
+}
+
+function startTimer() {
+  stopTimer();
+  timeRemaining = 60;
+  updateTimerDisplay();
+  timerIntervalId = window.setInterval(() => {
+    timeRemaining -= 1;
+    updateTimerDisplay();
+    if (timeRemaining <= 0) {
+      triggerLoseState();
+    }
+  }, 1000);
+}
+
+function triggerLoseState() {
+  if (levelState !== "playing") {
+    return;
+  }
+
+  stopTimer();
+  levelState = "lost";
+  timeRemaining = 0;
+  updateTimerDisplay();
+  eventCardDeck.querySelectorAll(".event-card").forEach((card) => {
+    card.disabled = true;
+  });
+  timelineSlots.querySelectorAll(".timeline-slot").forEach((slot) => {
+    slot.setAttribute("aria-disabled", "true");
+  });
+  levelActionButton.textContent = "Try Again";
+  levelActionButton.hidden = false;
+  setEventStatus("Time's up! The challenge is over. Try again to beat the clock.", "error");
 }
 
 function shuffle(items) {
@@ -400,9 +475,9 @@ function validateChronologicalSequence() {
     return false;
   }
 
-  const playerSequence = placedCards.map((card) => Number(card.dataset.position));
+  const playerSequence = placedCards.map((card) => Number(card.dataset.levelPosition));
   const correctSequence = currentLevelEvents
-    .map((event) => event.position)
+    .map((event) => event.position - levelStartPosition + 1)
     .sort((first, second) => first - second);
   const sequenceIsCorrect = playerSequence.every(
     (position, index) => position === correctSequence[index]
@@ -422,9 +497,9 @@ function validateChronologicalSequence() {
       timelineScore += 100;
       perfectBonusAwarded = true;
       updateEventScore();
-      setEventStatus("Perfect level! Chronological order correct with no mistakes. +100 bonus!", "success");
+      completeLevel("Perfect level! Chronological order correct with no mistakes. +100 bonus!");
     } else {
-      setEventStatus("Timeline complete! Your event order is chronologically correct.", "success");
+      completeLevel("Timeline complete! Your event order is chronologically correct.");
     }
   } else {
     setEventStatus("The sequence is not correct. Move the highlighted event card to its correct slot.", "error");
@@ -461,6 +536,7 @@ function createEventCard(event) {
   card.type = "button";
   card.className = "event-card";
   card.dataset.position = String(event.position);
+  card.dataset.levelPosition = String(event.position - levelStartPosition + 1);
   card.dataset.title = event.title;
   card.setAttribute("aria-label", `${event.title}. ${event.explanation}`);
   card.setAttribute("aria-pressed", "false");
@@ -506,14 +582,16 @@ function createTimelineSlot(position) {
   return slot;
 }
 
-function initializeEventCards() {
+function initializeEventCards(levelNumber = 1) {
   const database = window.HistoryQuestEventDatabase;
   if (!database) {
     setEventStatus("The event database could not be loaded.", "error");
     return;
   }
 
-  currentLevelEvents = database.getChronologicalEvents().slice(0, 4);
+  const levelStartIndex = (levelNumber - 1) * 4;
+  currentLevelEvents = database.getChronologicalEvents().slice(levelStartIndex, levelStartIndex + 4);
+  levelStartPosition = currentLevelEvents[0].position;
   eventCardDeck.replaceChildren();
   timelineSlots.replaceChildren();
   clearSelectedEventCard();
@@ -521,16 +599,12 @@ function initializeEventCards() {
   levelMistakes = 0;
   perfectBonusAwarded = false;
   eventScore.textContent = "0";
+  eventLevel.textContent = levelNumber === 1 ? "Level 1 · Practice" : "Level 2 · Challenge";
   setEventStatus("Select a card, then choose a timeline slot.");
 
   for (let position = 1; position <= 4; position += 1) {
     timelineSlots.append(createTimelineSlot(position));
   }
-  currentLevelEvents.forEach((event) => {
-    if (event.position < 1 || event.position > 4) {
-      setEventStatus("This level has an invalid timeline position.", "error");
-    }
-  });
   shuffle(currentLevelEvents).forEach((event) => {
     eventCardDeck.append(createEventCard(event));
   });
@@ -638,7 +712,7 @@ function placeEventCard(card, slot) {
     return;
   }
 
-  const correct = Number(card.dataset.position) === Number(slot.dataset.position);
+  const correct = Number(card.dataset.levelPosition) === Number(slot.dataset.position);
   if (sourceSlot) {
     delete sourceSlot.dataset.occupied;
     sourceSlot.setAttribute("aria-disabled", "false");
@@ -673,6 +747,30 @@ function placeEventCard(card, slot) {
 
   validateChronologicalSequence();
 }
+
+function completeLevel(message) {
+  if (levelState !== "playing") {
+    return;
+  }
+
+  stopTimer();
+  levelState = "won";
+  eventCardDeck.querySelectorAll(".event-card").forEach((card) => {
+    card.disabled = true;
+  });
+  setEventStatus(message, "success");
+
+  if (currentLevel === 1) {
+    levelActionButton.textContent = "Start Challenge";
+  } else {
+    levelActionButton.textContent = "Play Challenge Again";
+  }
+  levelActionButton.hidden = false;
+}
+
+levelActionButton.addEventListener("click", () => {
+  startLevel(2);
+});
 
 function updatePlayer(deltaSeconds) {
   const movingLeft = movementKeys.has("ArrowLeft") || movementKeys.has("a");

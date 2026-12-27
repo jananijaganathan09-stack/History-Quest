@@ -274,6 +274,12 @@ canvas {
   gap: 1rem;
 }
 
+.hud-values {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
 .event-board-eyebrow {
   margin: 0 0 0.35rem;
   color: #efc56e;
@@ -302,6 +308,33 @@ canvas {
 
 .event-score strong {
   color: #f4d58b;
+}
+
+.event-level,
+.event-timer {
+  margin: 0.35rem 0 0;
+  color: #8fb3b5;
+  font-family: Arial, sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.event-timer {
+  margin: 0;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid rgba(239, 197, 110, 0.35);
+  border-radius: 999px;
+  color: #cbd8d6;
+  white-space: nowrap;
+}
+
+.event-timer strong {
+  color: #f4d58b;
+}
+
+.event-timer.is-warning strong {
+  color: #fb7185;
 }
 
 .event-score strong.score-updated {
@@ -496,6 +529,12 @@ canvas {
   box-shadow: 0 22px 45px rgba(0, 0, 0, 0.45);
 }
 
+.event-board-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+
 @keyframes slot-shake {
   0%, 100% { transform: translateX(0); }
   35% { transform: translateX(-5px); }
@@ -620,6 +659,11 @@ canvas {
   .event-card-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .hud-values {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .timeline-slots,

@@ -49,10 +49,16 @@
           <div>
             <p class="event-board-eyebrow">Timeline Challenge</p>
             <h2 id="eventBoardTitle">Order the Events</h2>
+            <p id="eventLevel" class="event-level">Level 1 · Practice</p>
           </div>
-          <p class="event-score" aria-live="polite">
-            Score: <strong id="eventScore">0</strong>
-          </p>
+          <div class="hud-values">
+            <p class="event-score" aria-live="polite">
+              Score: <strong id="eventScore">0</strong>
+            </p>
+            <p id="eventTimer" class="event-timer" aria-live="polite" hidden>
+              Time: <strong id="eventTime">01:00</strong>
+            </p>
+          </div>
         </div>
 
         <p id="eventStatus" class="event-status" aria-live="polite">
@@ -66,6 +72,12 @@
           <p>Drag a card or tap it, then tap a slot.</p>
         </div>
         <div id="eventCardDeck" class="event-card-deck" aria-label="Event card deck"></div>
+
+        <div class="event-board-actions">
+          <button id="levelActionButton" class="button button-primary" type="button" hidden>
+            Start Challenge
+          </button>
+        </div>
       </section>
     </section>
 

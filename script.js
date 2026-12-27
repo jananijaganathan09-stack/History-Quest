@@ -535,15 +535,6 @@ function drawResultPanel() {
   drawText("PLAY AGAIN", canvas.width / 2, 366, 23, "#451a03", "center");
 }
 
-function drawWelcome() {
-  drawBackground();
-  drawText("HISTORY QUEST", canvas.width / 2, 150, 66, "#fde68a", "center");
-  drawText("A journey through the ages", canvas.width / 2, 205, 27, "#fef3c7", "center");
-  roundedRect(canvas.width / 2 - 135, 300, 270, 76, 12, "#f59e0b");
-  drawText("BEGIN THE QUEST", canvas.width / 2, 349, 25, "#451a03", "center");
-  drawText("G0379", canvas.width / 2, 460, 18, "#cbd5e1", "center");
-}
-
 function drawQuestion() {
   drawBackground();
   drawQuestionPanel();
@@ -555,9 +546,7 @@ function drawResult() {
 }
 
 function render() {
-  if (gameState === "welcome") {
-    drawWelcome();
-  } else if (gameState === "question") {
+  if (gameState === "question") {
     drawQuestion();
   } else {
     drawResult();
@@ -1173,14 +1162,6 @@ instructionsStartButton.addEventListener("click", startGame);
 
 canvas.addEventListener("click", (event) => {
   const { x, y } = canvasCoordinates(event);
-
-  if (gameState === "welcome") {
-    if (x >= canvas.width / 2 - 135 && x <= canvas.width / 2 + 135 && y >= 300 && y <= 376) {
-      gameState = "question";
-      render();
-    }
-    return;
-  }
 
   if (gameState === "result") {
     if (x >= canvas.width / 2 - 145 && x <= canvas.width / 2 + 145 && y >= 325 && y <= 390) {

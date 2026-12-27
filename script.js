@@ -26,6 +26,8 @@ const finalScore = document.getElementById("finalScore");
 const loseScore = document.getElementById("loseScore");
 const winRestartButton = document.getElementById("winRestartButton");
 const loseRestartButton = document.getElementById("loseRestartButton");
+const audioControl = document.getElementById("audioControl");
+const audioControlText = document.getElementById("audioControlText");
 
 const questions = [
   {
@@ -65,6 +67,13 @@ let dragState = null;
 let currentLevelEvents = [];
 const progressStorageKey = "historyQuestProgress";
 let levelProgress = loadLevelProgress();
+let audioContext = null;
+let audioMasterGain = null;
+let audioMusicGain = null;
+let audioEffectGain = null;
+let audioEnabled = false;
+let musicIntervalId = null;
+let musicNoteIndex = 0;
 const movementKeys = new Set();
 const player = {
   x: 105,
@@ -77,6 +86,146 @@ const player = {
   moving: false
 };
 let lastFrameTime = performance.now();
+
+function updateAudioControl() {
+  audioControl.setAttribute("aria-pressed", String(audioEnabled));
+  audioControl.setAttribute("aria-label", audioEnabled ? "Mute sound" : "Enable sound");
+  audioControlText.textContent = audioEnabled ? "Sound On" : "Sound Off";
+  audioControl.querySelector("span").textContent = audioEnabled ? "🔊" : "🔇";
+}
+
+function ensureAudioContext() {
+  if (audioContext) {
+    return audioContext;
+  }
+
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) {
+    throw new Error("Web Audio is not supported by this browser.");
+  }
+
+  audioContext = new AudioContextConstructor();
+  audioMasterGain = audioContext.createGain();
+  audioMusicGain = audioContext.createGain();
+  audioEffectGain = audioContext.createGain();
+
+  audioMasterGain.gain.value = 0;
+  audioMusicGain.gain.value = 0.12;
+  audioEffectGain.gain.value = 0.22;
+  audioMusicGain.connect(audioMasterGain);
+  audioEffectGain.connect(audioMasterGain);
+  audioMasterGain.connect(audioContext.destination);
+  return audioContext;
+}
+
+function scheduleMusicNote() {
+  if (!audioEnabled || !audioContext) {
+    return;
+  }
+
+  const pattern = [220, 261.63, 329.63, 392, 329.63, 261.63, 196, 246.94];
+  const frequency = pattern[musicNoteIndex % pattern.length];
+  musicNoteIndex += 1;
+  const now = audioContext.currentTime;
+  const oscillator = audioContext.createOscillator();
+  const envelope = audioContext.createGain();
+
+  oscillator.type = "sine";
+  oscillator.frequency.setValueAtTime(frequency, now);
+  envelope.gain.setValueAtTime(0.0001, now);
+  envelope.gain.exponentialRampToValueAtTime(0.09, now + 0.03);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+  oscillator.connect(envelope);
+  envelope.connect(audioMusicGain);
+  oscillator.start(now);
+  oscillator.stop(now + 0.5);
+}
+
+function startMusic() {
+  if (musicIntervalId !== null) {
+    return;
+  }
+
+  scheduleMusicNote();
+  musicIntervalId = window.setInterval(scheduleMusicNote, 560);
+}
+
+function stopMusic() {
+  if (musicIntervalId !== null) {
+    window.clearInterval(musicIntervalId);
+    musicIntervalId = null;
+  }
+}
+
+function playTone(frequency, duration, delay = 0, waveform = "sine", volume = 0.13) {
+  if (!audioEnabled || !audioContext) {
+    return;
+  }
+
+  const startTime = audioContext.currentTime + delay;
+  const oscillator = audioContext.createOscillator();
+  const envelope = audioContext.createGain();
+  oscillator.type = waveform;
+  oscillator.frequency.setValueAtTime(frequency, startTime);
+  envelope.gain.setValueAtTime(0.0001, startTime);
+  envelope.gain.exponentialRampToValueAtTime(volume, startTime + 0.012);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+  oscillator.connect(envelope);
+  envelope.connect(audioEffectGain);
+  oscillator.start(startTime);
+  oscillator.stop(startTime + duration + 0.02);
+}
+
+function playEffect(effectName) {
+  if (!audioEnabled) {
+    return;
+  }
+
+  if (effectName === "select") {
+    playTone(520, 0.09, 0, "sine", 0.11);
+  } else if (effectName === "correct") {
+    playTone(523.25, 0.14, 0, "sine", 0.14);
+    playTone(659.25, 0.16, 0.11, "sine", 0.14);
+    playTone(783.99, 0.2, 0.22, "sine", 0.14);
+  } else if (effectName === "incorrect") {
+    playTone(220, 0.17, 0, "sawtooth", 0.12);
+    playTone(174.61, 0.22, 0.12, "sawtooth", 0.11);
+  } else if (effectName === "levelComplete") {
+    [392, 523.25, 659.25, 783.99].forEach((frequency, index) => {
+      playTone(frequency, 0.28, index * 0.12, "triangle", 0.13);
+    });
+  } else if (effectName === "gameOver") {
+    [261.63, 196, 146.83].forEach((frequency, index) => {
+      playTone(frequency, 0.32, index * 0.18, "triangle", 0.14);
+    });
+  }
+}
+
+async function toggleAudio() {
+  try {
+    const context = ensureAudioContext();
+    if (context.state === "suspended") {
+      await context.resume();
+    }
+
+    audioEnabled = !audioEnabled;
+    if (audioEnabled) {
+      audioMasterGain.gain.cancelScheduledValues(context.currentTime);
+      audioMasterGain.gain.setTargetAtTime(0.22, context.currentTime, 0.02);
+      startMusic();
+    } else {
+      audioMasterGain.gain.cancelScheduledValues(context.currentTime);
+      audioMasterGain.gain.setTargetAtTime(0, context.currentTime, 0.02);
+      stopMusic();
+    }
+    updateAudioControl();
+  } catch (error) {
+    console.error("Unable to initialize audio:", error);
+    audioControl.disabled = true;
+    audioControlText.textContent = "Audio Unavailable";
+    audioControl.setAttribute("aria-label", "Audio unavailable");
+  }
+}
 
 function loadLevelProgress() {
   const defaultProgress = {
@@ -433,8 +582,10 @@ function chooseAnswer(index) {
   if (index === question.answer) {
     score += 1;
     feedback = "Correct!";
+    playEffect("correct");
   } else {
     feedback = `The answer was ${question.options[question.answer]}.`;
+    playEffect("incorrect");
   }
 
   currentQuestion += 1;
@@ -534,6 +685,7 @@ function triggerLoseState() {
 
   stopTimer();
   levelState = "lost";
+  playEffect("gameOver");
   timeRemaining = 0;
   updateTimerDisplay();
   eventCardDeck.querySelectorAll(".event-card").forEach((card) => {
@@ -613,6 +765,7 @@ function selectEventCard(card) {
   selectedEventCard = card;
   selectedEventCard.classList.add("is-selected");
   selectedEventCard.setAttribute("aria-pressed", "true");
+  playEffect("select");
   setEventStatus(`${card.dataset.title} selected. Choose a timeline slot.`);
 }
 
@@ -831,6 +984,7 @@ function placeEventCard(card, slot) {
     clearSelectedEventCard();
     timelineScore += 25;
     updateEventScore();
+    playEffect("correct");
     setEventStatus(`${card.dataset.title} is in the correct chronological position.`, "success");
   } else {
     levelMistakes += 1;
@@ -842,6 +996,7 @@ function placeEventCard(card, slot) {
     slot.append(card);
     card.setAttribute("aria-disabled", "false");
     clearSelectedEventCard();
+    playEffect("incorrect");
     setEventStatus(`${card.dataset.title} is in the wrong position. Drag or tap it to a different slot.`, "error");
   }
 
@@ -855,6 +1010,7 @@ function completeLevel(message) {
 
   stopTimer();
   levelState = "won";
+  playEffect("levelComplete");
   eventCardDeck.querySelectorAll(".event-card").forEach((card) => {
     card.disabled = true;
   });
@@ -916,6 +1072,7 @@ function restartGame() {
 
 winRestartButton.addEventListener("click", restartGame);
 loseRestartButton.addEventListener("click", restartGame);
+audioControl.addEventListener("click", toggleAudio);
 
 levelActionButton.addEventListener("click", () => {
   if (currentLevel === 1) {
@@ -1070,4 +1227,5 @@ window.addEventListener("keyup", (event) => {
 
 window.addEventListener("blur", () => movementKeys.clear());
 
+updateAudioControl();
 window.requestAnimationFrame(gameLoop);

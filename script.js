@@ -38,6 +38,8 @@ let score = 0;
 let gameState = "question";
 let feedback = "";
 let timelineScore = 0;
+let levelMistakes = 0;
+let perfectBonusAwarded = false;
 let selectedEventCard = null;
 let dragState = null;
 let currentLevelEvents = [];
@@ -50,6 +52,13 @@ const player = {
   moving: false
 };
 let lastFrameTime = performance.now();
+
+function updateEventScore() {
+  eventScore.textContent = String(timelineScore);
+  eventScore.classList.remove("score-updated");
+  void eventScore.offsetWidth;
+  eventScore.classList.add("score-updated");
+}
 
 function roundedRect(x, y, width, height, radius, fillColor) {
   context.beginPath();
@@ -358,6 +367,8 @@ function startGame() {
   score = 0;
   feedback = "";
   timelineScore = 0;
+  levelMistakes = 0;
+  perfectBonusAwarded = false;
   movementKeys.clear();
   gameState = "question";
   welcomeScreen.hidden = true;
@@ -407,7 +418,14 @@ function validateChronologicalSequence() {
   });
 
   if (sequenceIsCorrect) {
-    setEventStatus("Timeline complete! Your event order is chronologically correct.", "success");
+    if (levelMistakes === 0 && !perfectBonusAwarded) {
+      timelineScore += 100;
+      perfectBonusAwarded = true;
+      updateEventScore();
+      setEventStatus("Perfect level! Chronological order correct with no mistakes. +100 bonus!", "success");
+    } else {
+      setEventStatus("Timeline complete! Your event order is chronologically correct.", "success");
+    }
   } else {
     setEventStatus("The sequence is not correct. Move the highlighted event card to its correct slot.", "error");
   }
@@ -500,6 +518,8 @@ function initializeEventCards() {
   timelineSlots.replaceChildren();
   clearSelectedEventCard();
   timelineScore = 0;
+  levelMistakes = 0;
+  perfectBonusAwarded = false;
   eventScore.textContent = "0";
   setEventStatus("Select a card, then choose a timeline slot.");
 
@@ -636,9 +656,10 @@ function placeEventCard(card, slot) {
     card.setAttribute("aria-disabled", "true");
     clearSelectedEventCard();
     timelineScore += 25;
-    eventScore.textContent = String(timelineScore);
+    updateEventScore();
     setEventStatus(`${card.dataset.title} is in the correct chronological position.`, "success");
   } else {
+    levelMistakes += 1;
     slot.dataset.occupied = "true";
     slot.setAttribute("aria-disabled", "true");
     slot.classList.add("is-incorrect");

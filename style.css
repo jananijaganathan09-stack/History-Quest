@@ -304,6 +304,17 @@ canvas {
   color: #f4d58b;
 }
 
+.event-score strong.score-updated {
+  animation: score-pulse 300ms ease;
+}
+
+@keyframes score-pulse {
+  50% {
+    color: #86efac;
+    transform: scale(1.28);
+  }
+}
+
 .event-status {
   min-height: 1.5rem;
   margin: 1.1rem 0;

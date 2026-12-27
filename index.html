@@ -96,6 +96,38 @@
       </section>
     </section>
 
+    <section id="winScreen" class="outcome-screen" aria-labelledby="winTitle" hidden>
+      <p class="outcome-eyebrow">All Levels Complete</p>
+      <div class="outcome-icon" aria-hidden="true">★</div>
+      <h2 id="winTitle">Congratulations, Historian!</h2>
+      <p class="outcome-message">
+        You mastered the Timeline Hall and crossed the Shifting Time Bridge
+        by placing every historical event in the correct chronological order.
+      </p>
+      <p class="outcome-score">
+        Final Score: <strong id="finalScore">0</strong>
+      </p>
+      <button id="winRestartButton" class="button button-primary" type="button">
+        Restart Game
+      </button>
+    </section>
+
+    <section id="loseScreen" class="outcome-screen outcome-screen-loss" aria-labelledby="loseTitle" hidden>
+      <p class="outcome-eyebrow">Challenge Failed</p>
+      <div class="outcome-icon" aria-hidden="true">⌛</div>
+      <h2 id="loseTitle">Time's Up!</h2>
+      <p class="outcome-message">
+        The countdown reached zero before every event was placed correctly.
+        Review the timeline, then try the challenge again.
+      </p>
+      <p class="outcome-score">
+        Score: <strong id="loseScore">0</strong>
+      </p>
+      <button id="loseRestartButton" class="button button-primary" type="button">
+        Restart Game
+      </button>
+    </section>
+
     <section id="instructionsScreen" class="instructions-screen" aria-labelledby="instructionsTitle" hidden>
       <p class="instructions-eyebrow">Beginner's Field Guide</p>
       <h2 id="instructionsTitle">How to Play History Quest</h2>

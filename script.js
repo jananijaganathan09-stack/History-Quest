@@ -20,6 +20,12 @@ const eventBoardEyebrow = document.getElementById("eventBoardEyebrow");
 const eventBoardTitle = document.getElementById("eventBoardTitle");
 const eventProgress = document.getElementById("eventProgress");
 const eventTotalScore = document.getElementById("eventTotalScore");
+const winScreen = document.getElementById("winScreen");
+const loseScreen = document.getElementById("loseScreen");
+const finalScore = document.getElementById("finalScore");
+const loseScore = document.getElementById("loseScore");
+const winRestartButton = document.getElementById("winRestartButton");
+const loseRestartButton = document.getElementById("loseRestartButton");
 
 const questions = [
   {
@@ -455,6 +461,8 @@ function startGame() {
   welcomeScreen.hidden = true;
   instructionsScreen.hidden = true;
   gamePanel.hidden = false;
+  winScreen.hidden = true;
+  loseScreen.hidden = true;
   startLevel(1);
   render();
 }
@@ -534,9 +542,8 @@ function triggerLoseState() {
   timelineSlots.querySelectorAll(".timeline-slot").forEach((slot) => {
     slot.setAttribute("aria-disabled", "true");
   });
-  levelActionButton.textContent = "Try Again";
-  levelActionButton.hidden = false;
-  setEventStatus("Time's up! The challenge is over. Try again to beat the clock.", "error");
+  levelActionButton.hidden = true;
+  showLoseScreen();
 }
 
 function shuffle(items) {
@@ -868,9 +875,47 @@ function completeLevel(message) {
     updateProgressDisplay();
     levelActionButton.textContent = "Play Challenge Again";
     setEventStatus("Level 2 complete! The Shifting Time Bridge has been mastered.", "success");
+    showWinScreen();
   }
   levelActionButton.hidden = false;
 }
+
+function showWinScreen() {
+  gamePanel.hidden = true;
+  loseScreen.hidden = true;
+  winScreen.hidden = false;
+  finalScore.textContent = String(getTotalScore());
+}
+
+function showLoseScreen() {
+  gamePanel.hidden = true;
+  winScreen.hidden = true;
+  loseScreen.hidden = false;
+  loseScore.textContent = String(levelProgress.level1Score + timelineScore);
+}
+
+function restartGame() {
+  stopTimer();
+  levelProgress = {
+    unlockedLevel: 1,
+    level1Completed: false,
+    level2Completed: false,
+    level1Score: 0,
+    level2Score: 0
+  };
+  try {
+    window.localStorage.removeItem(progressStorageKey);
+  } catch (error) {
+    setEventStatus("Progress could not be reset in this browser.", "error");
+  }
+  winScreen.hidden = true;
+  loseScreen.hidden = true;
+  gamePanel.hidden = false;
+  startLevel(1);
+}
+
+winRestartButton.addEventListener("click", restartGame);
+loseRestartButton.addEventListener("click", restartGame);
 
 levelActionButton.addEventListener("click", () => {
   if (currentLevel === 1) {

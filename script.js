@@ -33,6 +33,15 @@ let currentQuestion = 0;
 let score = 0;
 let gameState = "question";
 let feedback = "";
+const movementKeys = new Set();
+const player = {
+  x: 105,
+  velocity: 0,
+  direction: 1,
+  walkPhase: 0,
+  moving: false
+};
+let lastFrameTime = performance.now();
 
 function roundedRect(x, y, width, height, radius, fillColor) {
   context.beginPath();
@@ -127,7 +136,7 @@ function drawAdventureScene() {
     context.fill();
   });
 
-  drawExplorer(105, 275);
+  drawExplorer(player.x, 275, player.direction, player.walkPhase, player.moving);
   drawTorch(318, 244);
   drawVase(690, 254);
   drawScroll(745, 268);
@@ -138,9 +147,18 @@ function drawAdventureScene() {
   context.fillRect(0, 305, canvas.width, 16);
 }
 
-function drawExplorer(x, y) {
+function drawExplorer(x, y, direction, phase, moving) {
+  const bob = moving ? Math.sin(phase * 2) * 2 : Math.sin(phase) * 0.8;
+  const legSwing = moving ? Math.sin(phase) * 7 : 0;
+  const armSwing = moving ? Math.sin(phase + Math.PI) * 5 : 0;
+
   context.save();
   context.translate(x, y);
+  context.scale(direction, 1);
+  context.translate(0, bob);
+
+  context.fillStyle = "#75502f";
+  context.fillRect(-25, -42, 10, 32);
   context.fillStyle = "#2b1d16";
   context.fillRect(-13, -42, 26, 46);
   context.fillStyle = "#d6a66c";
@@ -155,11 +173,27 @@ function drawExplorer(x, y) {
   context.fillStyle = "#b58a50";
   context.fillRect(-17, -29, 34, 10);
   context.fillStyle = "#263c3f";
-  context.fillRect(-15, -17, 12, 20);
-  context.fillRect(3, -17, 12, 20);
+  context.save();
+  context.translate(-9, -17);
+  context.rotate(legSwing * Math.PI / 180);
+  context.fillRect(-6, 0, 12, 20);
+  context.restore();
+  context.save();
+  context.translate(9, -17);
+  context.rotate(-legSwing * Math.PI / 180);
+  context.fillRect(-6, 0, 12, 20);
+  context.restore();
   context.fillStyle = "#d6a66c";
-  context.fillRect(-28, -35, 9, 32);
-  context.fillRect(19, -35, 9, 32);
+  context.save();
+  context.translate(-28, -35);
+  context.rotate(armSwing * Math.PI / 180);
+  context.fillRect(-4, 0, 9, 32);
+  context.restore();
+  context.save();
+  context.translate(28, -35);
+  context.rotate(-armSwing * Math.PI / 180);
+  context.fillRect(-5, 0, 9, 32);
+  context.restore();
   context.restore();
 }
 
@@ -315,11 +349,56 @@ function startGame() {
   currentQuestion = 0;
   score = 0;
   feedback = "";
+  movementKeys.clear();
   gameState = "question";
   welcomeScreen.hidden = true;
   instructionsScreen.hidden = true;
   gamePanel.hidden = false;
   render();
+}
+
+function updatePlayer(deltaSeconds) {
+  const movingLeft = movementKeys.has("ArrowLeft") || movementKeys.has("a");
+  const movingRight = movementKeys.has("ArrowRight") || movementKeys.has("d");
+  const inputDirection = Number(movingRight) - Number(movingLeft);
+  const targetVelocity = inputDirection * 220;
+  const smoothing = Math.min(1, deltaSeconds * 14);
+
+  player.velocity += (targetVelocity - player.velocity) * smoothing;
+  player.x += player.velocity * deltaSeconds;
+
+  const minX = 38;
+  const maxX = canvas.width - 38;
+  if (player.x < minX) {
+    player.x = minX;
+    player.velocity = 0;
+  } else if (player.x > maxX) {
+    player.x = maxX;
+    player.velocity = 0;
+  }
+
+  if (inputDirection !== 0) {
+    player.direction = inputDirection;
+  }
+
+  player.moving = inputDirection !== 0 && Math.abs(player.velocity) > 8;
+  if (player.moving) {
+    player.walkPhase += deltaSeconds * 9;
+  } else {
+    player.walkPhase += deltaSeconds * 1.5;
+  }
+}
+
+function gameLoop(time) {
+  const deltaSeconds = Math.min((time - lastFrameTime) / 1000, 0.05);
+  lastFrameTime = time;
+
+  if (!gamePanel.hidden && gameState === "question") {
+    updatePlayer(deltaSeconds);
+  }
+
+  render();
+  window.requestAnimationFrame(gameLoop);
 }
 
 playGameButton.addEventListener("click", startGame);
@@ -364,6 +443,13 @@ canvas.addEventListener("click", (event) => {
 });
 
 window.addEventListener("keydown", (event) => {
+  const movementKey = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  if (["ArrowLeft", "ArrowRight", "a", "d"].includes(movementKey)) {
+    movementKeys.add(movementKey);
+    event.preventDefault();
+    return;
+  }
+
   if (gameState !== "question" || !["1", "2", "3", "4"].includes(event.key)) {
     return;
   }
@@ -371,4 +457,11 @@ window.addEventListener("keydown", (event) => {
   chooseAnswer(Number(event.key) - 1);
 });
 
-render();
+window.addEventListener("keyup", (event) => {
+  const movementKey = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  movementKeys.delete(movementKey);
+});
+
+window.addEventListener("blur", () => movementKeys.clear());
+
+window.requestAnimationFrame(gameLoop);

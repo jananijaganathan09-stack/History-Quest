@@ -40,6 +40,7 @@ let feedback = "";
 let timelineScore = 0;
 let selectedEventCard = null;
 let dragState = null;
+let currentLevelEvents = [];
 const movementKeys = new Set();
 const player = {
   x: 105,
@@ -381,6 +382,38 @@ function setEventStatus(message, state = "") {
   eventStatus.classList.toggle("is-error", state === "error");
 }
 
+function validateChronologicalSequence() {
+  const slots = Array.from(timelineSlots.querySelectorAll(".timeline-slot"));
+  const placedCards = slots.map((slot) => slot.querySelector(".event-card"));
+  if (placedCards.some((card) => !card)) {
+    return false;
+  }
+
+  const playerSequence = placedCards.map((card) => Number(card.dataset.position));
+  const correctSequence = currentLevelEvents
+    .map((event) => event.position)
+    .sort((first, second) => first - second);
+  const sequenceIsCorrect = playerSequence.every(
+    (position, index) => position === correctSequence[index]
+  );
+
+  slots.forEach((slot, index) => {
+    const card = placedCards[index];
+    const cardIsCorrect = playerSequence[index] === correctSequence[index];
+    slot.classList.toggle("is-correct", cardIsCorrect);
+    slot.classList.toggle("is-incorrect", !cardIsCorrect);
+    card.classList.toggle("is-correct", cardIsCorrect);
+    card.classList.toggle("is-incorrect", !cardIsCorrect);
+  });
+
+  if (sequenceIsCorrect) {
+    setEventStatus("Timeline complete! Your event order is chronologically correct.", "success");
+  } else {
+    setEventStatus("The sequence is not correct. Move the highlighted event card to its correct slot.", "error");
+  }
+  return sequenceIsCorrect;
+}
+
 function selectEventCard(card) {
   if (card.disabled) {
     return;
@@ -462,7 +495,7 @@ function initializeEventCards() {
     return;
   }
 
-  const levelEvents = database.getChronologicalEvents().slice(0, 4);
+  currentLevelEvents = database.getChronologicalEvents().slice(0, 4);
   eventCardDeck.replaceChildren();
   timelineSlots.replaceChildren();
   clearSelectedEventCard();
@@ -473,12 +506,12 @@ function initializeEventCards() {
   for (let position = 1; position <= 4; position += 1) {
     timelineSlots.append(createTimelineSlot(position));
   }
-  levelEvents.forEach((event) => {
+  currentLevelEvents.forEach((event) => {
     if (event.position < 1 || event.position > 4) {
       setEventStatus("This level has an invalid timeline position.", "error");
     }
   });
-  shuffle(levelEvents).forEach((event) => {
+  shuffle(currentLevelEvents).forEach((event) => {
     eventCardDeck.append(createEventCard(event));
   });
 }
@@ -570,16 +603,34 @@ function cancelCardDrag(event) {
 }
 
 function placeEventCard(card, slot) {
-  if (!card || card.disabled || !slot || slot.dataset.occupied) {
+  if (!card || card.disabled || !slot) {
+    setEventStatus("That timeline slot is already filled.", "error");
+    return;
+  }
+
+  const sourceSlot = card.closest(".timeline-slot");
+  if (sourceSlot === slot) {
+    setEventStatus("Choose a different timeline slot for this event.", "error");
+    return;
+  }
+  if (slot.dataset.occupied) {
     setEventStatus("That timeline slot is already filled.", "error");
     return;
   }
 
   const correct = Number(card.dataset.position) === Number(slot.dataset.position);
+  if (sourceSlot) {
+    delete sourceSlot.dataset.occupied;
+    sourceSlot.setAttribute("aria-disabled", "false");
+    sourceSlot.classList.remove("is-correct", "is-incorrect");
+  }
+
   if (correct) {
     slot.dataset.occupied = "true";
     slot.setAttribute("aria-disabled", "true");
     slot.classList.add("is-correct");
+    card.classList.add("is-correct");
+    card.classList.remove("is-incorrect");
     slot.append(card);
     card.disabled = true;
     card.setAttribute("aria-disabled", "true");
@@ -588,10 +639,18 @@ function placeEventCard(card, slot) {
     eventScore.textContent = String(timelineScore);
     setEventStatus(`${card.dataset.title} is in the correct chronological position.`, "success");
   } else {
+    slot.dataset.occupied = "true";
+    slot.setAttribute("aria-disabled", "true");
     slot.classList.add("is-incorrect");
-    setEventStatus(`${card.dataset.title} does not belong in that slot. Try another position.`, "error");
-    window.setTimeout(() => slot.classList.remove("is-incorrect"), 500);
+    card.classList.add("is-incorrect");
+    card.classList.remove("is-correct");
+    slot.append(card);
+    card.setAttribute("aria-disabled", "false");
+    clearSelectedEventCard();
+    setEventStatus(`${card.dataset.title} is in the wrong position. Drag or tap it to a different slot.`, "error");
   }
+
+  validateChronologicalSequence();
 }
 
 function updatePlayer(deltaSeconds) {

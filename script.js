@@ -4,9 +4,9 @@ const welcomeScreen = document.getElementById("welcomeScreen");
 const gamePanel = document.getElementById("gamePanel");
 const playGameButton = document.getElementById("playGameButton");
 const instructionsButton = document.getElementById("instructionsButton");
-const instructionsDialog = document.getElementById("instructionsDialog");
-const closeInstructionsButton = document.getElementById("closeInstructionsButton");
-const dialogPlayButton = document.getElementById("dialogPlayButton");
+const instructionsScreen = document.getElementById("instructionsScreen");
+const instructionsBackButton = document.getElementById("instructionsBackButton");
+const instructionsStartButton = document.getElementById("instructionsStartButton");
 
 const questions = [
   {
@@ -148,23 +148,21 @@ function startGame() {
   feedback = "";
   gameState = "question";
   welcomeScreen.hidden = true;
+  instructionsScreen.hidden = true;
   gamePanel.hidden = false;
   render();
 }
 
 playGameButton.addEventListener("click", startGame);
-instructionsButton.addEventListener("click", () => instructionsDialog.showModal());
-closeInstructionsButton.addEventListener("click", () => instructionsDialog.close());
-dialogPlayButton.addEventListener("click", () => {
-  instructionsDialog.close();
-  startGame();
+instructionsButton.addEventListener("click", () => {
+  welcomeScreen.hidden = true;
+  instructionsScreen.hidden = false;
 });
-
-instructionsDialog.addEventListener("click", (event) => {
-  if (event.target === instructionsDialog) {
-    instructionsDialog.close();
-  }
+instructionsBackButton.addEventListener("click", () => {
+  instructionsScreen.hidden = true;
+  welcomeScreen.hidden = false;
 });
+instructionsStartButton.addEventListener("click", startGame);
 
 canvas.addEventListener("click", (event) => {
   const { x, y } = canvasCoordinates(event);

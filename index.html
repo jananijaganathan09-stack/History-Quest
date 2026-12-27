@@ -42,20 +42,71 @@
         Your browser does not support HTML5 Canvas.
       </canvas>
     </section>
-  </main>
 
-  <dialog id="instructionsDialog" class="instructions-dialog" aria-labelledby="instructionsTitle">
-    <button id="closeInstructionsButton" class="dialog-close" type="button" aria-label="Close instructions">×</button>
-    <p class="dialog-eyebrow">Field Guide</p>
-    <h2 id="instructionsTitle">How to Play</h2>
-    <ol>
-      <li>Begin your quest and travel through three historical eras.</li>
-      <li>Read each question and choose one of four answers.</li>
-      <li>Click an answer or press the matching number key from 1 to 4.</li>
-      <li>Complete the journey to see your knowledge score.</li>
-    </ol>
-    <button id="dialogPlayButton" class="button button-primary" type="button">Begin the Quest</button>
-  </dialog>
+    <section id="instructionsScreen" class="instructions-screen" aria-labelledby="instructionsTitle" hidden>
+      <p class="instructions-eyebrow">Beginner's Field Guide</p>
+      <h2 id="instructionsTitle">How to Play History Quest</h2>
+      <p class="instructions-intro">
+        Put history in the right order. No prior knowledge is needed—use the
+        clues on each card and learn as you play.
+      </p>
+
+      <div class="instruction-grid">
+        <article class="instruction-card">
+          <span class="instruction-number">1</span>
+          <h3>Understand chronological order</h3>
+          <p>
+            Chronological order means earliest to latest. Place the oldest event
+            first and the most recent event last.
+          </p>
+        </article>
+
+        <article class="instruction-card">
+          <span class="instruction-number">2</span>
+          <h3>Drag event cards</h3>
+          <p>
+            Pick up an event card and drag it across the screen. On touch devices,
+            press and drag the card with your finger.
+          </p>
+        </article>
+
+        <article class="instruction-card">
+          <span class="instruction-number">3</span>
+          <h3>Fill the timeline slots</h3>
+          <p>
+            Drop each card into an empty timeline slot. Start with the event you
+            think happened first, then work toward the present.
+          </p>
+        </article>
+
+        <article class="instruction-card">
+          <span class="instruction-number">4</span>
+          <h3>Build your score</h3>
+          <p>
+            Correct placements earn points. The more events you place in the
+            right order, the higher your final score.
+          </p>
+        </article>
+      </div>
+
+      <aside class="objective-box">
+        <strong>Your objective</strong>
+        <p>
+          Arrange every event card from earliest to latest and complete the
+          timeline with the highest score you can.
+        </p>
+      </aside>
+
+      <div class="instructions-actions">
+        <button id="instructionsBackButton" class="button button-secondary" type="button">
+          <span aria-hidden="true">←</span> Back
+        </button>
+        <button id="instructionsStartButton" class="button button-primary" type="button">
+          Start <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+  </main>
 
   <script src="script.js"></script>
 </body>

@@ -9,25 +9,53 @@
 </head>
 <body>
   <main class="game-shell">
-    <header class="game-header">
-      <p class="eyebrow">G0379</p>
-      <h1>History Quest</h1>
-      <p class="description">
-        Travel through time, answer historical questions, and collect knowledge
-        as you complete your quest.
-      </p>
-    </header>
+    <section id="welcomeScreen" class="welcome-screen" aria-labelledby="gameTitle">
+      <div class="welcome-decoration welcome-decoration-left" aria-hidden="true">✦</div>
+      <div class="welcome-decoration welcome-decoration-right" aria-hidden="true">✦</div>
 
-    <section class="canvas-panel" aria-label="History Quest game">
+      <p class="eyebrow"><span></span> G0379 <span></span></p>
+      <div class="compass" aria-hidden="true">
+        <span>N</span>
+        <div class="compass-needle"></div>
+      </div>
+      <h1 id="gameTitle">History Quest</h1>
+      <p class="tagline">Journey through the ages</p>
+      <p class="description">
+        Explore remarkable civilizations, uncover the stories that shaped our world,
+        and test your historical knowledge on an educational adventure through time.
+      </p>
+
+      <div class="welcome-actions">
+        <button id="playGameButton" class="button button-primary" type="button">
+          <span aria-hidden="true">▶</span> Play Game
+        </button>
+        <button id="instructionsButton" class="button button-secondary" type="button">
+          <span aria-hidden="true">?</span> Instructions
+        </button>
+      </div>
+
+      <p class="welcome-note">Three eras · One unforgettable quest</p>
+    </section>
+
+    <section id="gamePanel" class="canvas-panel" aria-label="History Quest game" hidden>
       <canvas id="gameCanvas" width="960" height="540">
         Your browser does not support HTML5 Canvas.
       </canvas>
     </section>
-
-    <p class="instructions">
-      Click the canvas to begin. Choose an answer with your mouse or keyboard.
-    </p>
   </main>
+
+  <dialog id="instructionsDialog" class="instructions-dialog" aria-labelledby="instructionsTitle">
+    <button id="closeInstructionsButton" class="dialog-close" type="button" aria-label="Close instructions">×</button>
+    <p class="dialog-eyebrow">Field Guide</p>
+    <h2 id="instructionsTitle">How to Play</h2>
+    <ol>
+      <li>Begin your quest and travel through three historical eras.</li>
+      <li>Read each question and choose one of four answers.</li>
+      <li>Click an answer or press the matching number key from 1 to 4.</li>
+      <li>Complete the journey to see your knowledge score.</li>
+    </ol>
+    <button id="dialogPlayButton" class="button button-primary" type="button">Begin the Quest</button>
+  </dialog>
 
   <script src="script.js"></script>
 </body>

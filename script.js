@@ -1,5 +1,12 @@
 const canvas = document.getElementById("gameCanvas");
 const context = canvas.getContext("2d");
+const welcomeScreen = document.getElementById("welcomeScreen");
+const gamePanel = document.getElementById("gamePanel");
+const playGameButton = document.getElementById("playGameButton");
+const instructionsButton = document.getElementById("instructionsButton");
+const instructionsDialog = document.getElementById("instructionsDialog");
+const closeInstructionsButton = document.getElementById("closeInstructionsButton");
+const dialogPlayButton = document.getElementById("dialogPlayButton");
 
 const questions = [
   {
@@ -24,7 +31,7 @@ const questions = [
 
 let currentQuestion = 0;
 let score = 0;
-let gameState = "welcome";
+let gameState = "question";
 let feedback = "";
 
 function roundedRect(x, y, width, height, radius, fillColor) {
@@ -134,6 +141,30 @@ function chooseAnswer(index) {
     render();
   }, 900);
 }
+
+function startGame() {
+  currentQuestion = 0;
+  score = 0;
+  feedback = "";
+  gameState = "question";
+  welcomeScreen.hidden = true;
+  gamePanel.hidden = false;
+  render();
+}
+
+playGameButton.addEventListener("click", startGame);
+instructionsButton.addEventListener("click", () => instructionsDialog.showModal());
+closeInstructionsButton.addEventListener("click", () => instructionsDialog.close());
+dialogPlayButton.addEventListener("click", () => {
+  instructionsDialog.close();
+  startGame();
+});
+
+instructionsDialog.addEventListener("click", (event) => {
+  if (event.target === instructionsDialog) {
+    instructionsDialog.close();
+  }
+});
 
 canvas.addEventListener("click", (event) => {
   const { x, y } = canvasCoordinates(event);

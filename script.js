@@ -432,14 +432,15 @@ function createEventCard(event) {
   return card;
 }
 
-function createTimelineSlot(index) {
+function createTimelineSlot(position) {
   const slot = document.createElement("div");
   slot.className = "timeline-slot";
-  slot.dataset.position = String(index + 1);
-  slot.dataset.label = `Slot ${index + 1}`;
+  slot.dataset.position = String(position);
+  slot.dataset.label = position === 1 ? "1 · Earliest" : position === 4 ? "4 · Latest" : `Slot ${position}`;
   slot.setAttribute("role", "button");
   slot.setAttribute("tabindex", "0");
-  slot.setAttribute("aria-label", `Timeline slot ${index + 1}`);
+  slot.setAttribute("aria-label", `Timeline slot ${position}`);
+  slot.setAttribute("aria-disabled", "false");
   slot.addEventListener("click", () => {
     if (selectedEventCard) {
       placeEventCard(selectedEventCard, slot);
@@ -469,8 +470,13 @@ function initializeEventCards() {
   eventScore.textContent = "0";
   setEventStatus("Select a card, then choose a timeline slot.");
 
+  for (let position = 1; position <= 4; position += 1) {
+    timelineSlots.append(createTimelineSlot(position));
+  }
   levelEvents.forEach((event) => {
-    timelineSlots.append(createTimelineSlot(event.position - 1));
+    if (event.position < 1 || event.position > 4) {
+      setEventStatus("This level has an invalid timeline position.", "error");
+    }
   });
   shuffle(levelEvents).forEach((event) => {
     eventCardDeck.append(createEventCard(event));
@@ -564,7 +570,7 @@ function cancelCardDrag(event) {
 }
 
 function placeEventCard(card, slot) {
-  if (!card || card.disabled || slot.dataset.occupied) {
+  if (!card || card.disabled || !slot || slot.dataset.occupied) {
     setEventStatus("That timeline slot is already filled.", "error");
     return;
   }
@@ -572,6 +578,7 @@ function placeEventCard(card, slot) {
   const correct = Number(card.dataset.position) === Number(slot.dataset.position);
   if (correct) {
     slot.dataset.occupied = "true";
+    slot.setAttribute("aria-disabled", "true");
     slot.classList.add("is-correct");
     slot.append(card);
     card.disabled = true;

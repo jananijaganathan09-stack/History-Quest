@@ -58,12 +58,34 @@ let currentLevelEvents = [];
 const movementKeys = new Set();
 const player = {
   x: 105,
+  y: 275,
+  width: 56,
+  height: 71,
   velocity: 0,
   direction: 1,
   walkPhase: 0,
   moving: false
 };
 let lastFrameTime = performance.now();
+
+function getPlatformRects() {
+  return [205, 390, 575, 760].map((baseX, index) => {
+    const platformShift = currentLevel === 2
+      ? Math.sin(stagePhase + index * 1.15) * 14
+      : 0;
+    const platformLift = currentLevel === 2
+      ? Math.sin(stagePhase * 0.8 + index) * 5
+      : 0;
+    const x = baseX + platformShift;
+    const platformY = 276 + platformLift;
+    return {
+      left: x - 42,
+      right: x + 42,
+      top: platformY - 1,
+      bottom: platformY + 29
+    };
+  });
+}
 
 function updateEventScore() {
   eventScore.textContent = String(timelineScore);
@@ -156,15 +178,9 @@ function drawAdventureScene() {
   context.stroke();
   context.setLineDash([]);
 
-  [205, 390, 575, 760].forEach((baseX, index) => {
-    const platformShift = currentLevel === 2
-      ? Math.sin(stagePhase + index * 1.15) * 14
-      : 0;
-    const platformLift = currentLevel === 2
-      ? Math.sin(stagePhase * 0.8 + index) * 5
-      : 0;
-    const x = baseX + platformShift;
-    const platformY = 276 + platformLift;
+  getPlatformRects().forEach((platform, index) => {
+    const x = (platform.left + platform.right) / 2;
+    const platformY = platform.top + 1;
     context.fillStyle = "#60452f";
     context.fillRect(x - 48, platformY + 10, 96, 18);
     context.fillStyle = index % 2 === 0 ? "#d5b06f" : "#b98c50";
@@ -174,7 +190,7 @@ function drawAdventureScene() {
     context.fill();
   });
 
-  drawExplorer(player.x, 275, player.direction, player.walkPhase, player.moving);
+  drawExplorer(player.x, player.y, player.direction, player.walkPhase, player.moving);
   drawTorch(318, 244);
   drawVase(690, 254);
   drawScroll(745, 268);
@@ -804,9 +820,12 @@ function updatePlayer(deltaSeconds) {
   const inputDirection = Number(movingRight) - Number(movingLeft);
   const targetVelocity = inputDirection * 220;
   const smoothing = Math.min(1, deltaSeconds * 14);
+  const previousX = player.x;
 
   player.velocity += (targetVelocity - player.velocity) * smoothing;
   player.x += player.velocity * deltaSeconds;
+
+  resolvePlatformCollisions(previousX);
 
   const minX = 38;
   const maxX = canvas.width - 38;
@@ -830,11 +849,39 @@ function updatePlayer(deltaSeconds) {
   }
 }
 
+function resolvePlatformCollisions(previousX) {
+  const playerHalfWidth = player.width / 2;
+  const playerTop = player.y - player.height;
+  const playerBottom = player.y + 1;
+  const playerLeft = player.x - playerHalfWidth;
+  const playerRight = player.x + playerHalfWidth;
+
+  getPlatformRects().forEach((platform) => {
+    const overlapsVertically = playerBottom > platform.top && playerTop < platform.bottom;
+    const overlapsHorizontally = playerRight > platform.left && playerLeft < platform.right;
+
+    if (!overlapsVertically || !overlapsHorizontally) {
+      return;
+    }
+
+    const previousLeft = previousX - playerHalfWidth;
+    const previousRight = previousX + playerHalfWidth;
+    if (previousRight <= platform.left) {
+      player.x = platform.left - playerHalfWidth;
+    } else if (previousLeft >= platform.right) {
+      player.x = platform.right + playerHalfWidth;
+    } else {
+      player.x = previousX;
+    }
+    player.velocity = 0;
+  });
+}
+
 function gameLoop(time) {
   const deltaSeconds = Math.min((time - lastFrameTime) / 1000, 0.05);
   lastFrameTime = time;
 
-  if (!gamePanel.hidden && gameState === "question") {
+  if (!gamePanel.hidden && gameState === "question" && levelState === "playing") {
     updatePlayer(deltaSeconds);
     if (currentLevel === 2) {
       stagePhase += deltaSeconds * 1.15;
@@ -887,6 +934,10 @@ canvas.addEventListener("click", (event) => {
 });
 
 window.addEventListener("keydown", (event) => {
+  if (event.target instanceof Element && event.target.closest(".event-card, .timeline-slot, .button")) {
+    return;
+  }
+
   const movementKey = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   if (["ArrowLeft", "ArrowRight", "a", "d"].includes(movementKey)) {
     movementKeys.add(movementKey);

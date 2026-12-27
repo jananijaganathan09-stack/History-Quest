@@ -7,6 +7,10 @@ const instructionsButton = document.getElementById("instructionsButton");
 const instructionsScreen = document.getElementById("instructionsScreen");
 const instructionsBackButton = document.getElementById("instructionsBackButton");
 const instructionsStartButton = document.getElementById("instructionsStartButton");
+const eventCardDeck = document.getElementById("eventCardDeck");
+const timelineSlots = document.getElementById("timelineSlots");
+const eventStatus = document.getElementById("eventStatus");
+const eventScore = document.getElementById("eventScore");
 
 const questions = [
   {
@@ -33,6 +37,9 @@ let currentQuestion = 0;
 let score = 0;
 let gameState = "question";
 let feedback = "";
+let timelineScore = 0;
+let selectedEventCard = null;
+let dragState = null;
 const movementKeys = new Set();
 const player = {
   x: 105,
@@ -349,12 +356,235 @@ function startGame() {
   currentQuestion = 0;
   score = 0;
   feedback = "";
+  timelineScore = 0;
   movementKeys.clear();
   gameState = "question";
   welcomeScreen.hidden = true;
   instructionsScreen.hidden = true;
   gamePanel.hidden = false;
+  initializeEventCards();
   render();
+}
+
+function shuffle(items) {
+  const shuffled = [...items];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const randomIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
+  }
+  return shuffled;
+}
+
+function setEventStatus(message, state = "") {
+  eventStatus.textContent = message;
+  eventStatus.classList.toggle("is-success", state === "success");
+  eventStatus.classList.toggle("is-error", state === "error");
+}
+
+function selectEventCard(card) {
+  if (card.disabled) {
+    return;
+  }
+
+  if (selectedEventCard) {
+    selectedEventCard.classList.remove("is-selected");
+    selectedEventCard.setAttribute("aria-pressed", "false");
+  }
+
+  selectedEventCard = card;
+  selectedEventCard.classList.add("is-selected");
+  selectedEventCard.setAttribute("aria-pressed", "true");
+  setEventStatus(`${card.dataset.title} selected. Choose a timeline slot.`);
+}
+
+function clearSelectedEventCard() {
+  if (selectedEventCard) {
+    selectedEventCard.classList.remove("is-selected");
+    selectedEventCard.setAttribute("aria-pressed", "false");
+  }
+  selectedEventCard = null;
+}
+
+function createEventCard(event) {
+  const card = document.createElement("button");
+  card.type = "button";
+  card.className = "event-card";
+  card.dataset.position = String(event.position);
+  card.dataset.title = event.title;
+  card.setAttribute("aria-label", `${event.title}. ${event.explanation}`);
+  card.setAttribute("aria-pressed", "false");
+  card.innerHTML = `
+    <span class="event-card-era">${event.era}</span>
+    <span class="event-card-title">${event.title}</span>
+    <span class="event-card-description">${event.explanation}</span>
+  `;
+
+  card.addEventListener("pointerdown", (eventObject) => beginCardDrag(eventObject, card));
+  card.addEventListener("pointermove", moveCardDrag);
+  card.addEventListener("pointerup", endCardDrag);
+  card.addEventListener("pointercancel", cancelCardDrag);
+  card.addEventListener("keydown", (eventObject) => {
+    if (eventObject.key === "Enter" || eventObject.key === " ") {
+      eventObject.preventDefault();
+      selectEventCard(card);
+    }
+  });
+  return card;
+}
+
+function createTimelineSlot(index) {
+  const slot = document.createElement("div");
+  slot.className = "timeline-slot";
+  slot.dataset.position = String(index + 1);
+  slot.dataset.label = `Slot ${index + 1}`;
+  slot.setAttribute("role", "button");
+  slot.setAttribute("tabindex", "0");
+  slot.setAttribute("aria-label", `Timeline slot ${index + 1}`);
+  slot.addEventListener("click", () => {
+    if (selectedEventCard) {
+      placeEventCard(selectedEventCard, slot);
+    }
+  });
+  slot.addEventListener("keydown", (event) => {
+    if ((event.key === "Enter" || event.key === " ") && selectedEventCard) {
+      event.preventDefault();
+      placeEventCard(selectedEventCard, slot);
+    }
+  });
+  return slot;
+}
+
+function initializeEventCards() {
+  const database = window.HistoryQuestEventDatabase;
+  if (!database) {
+    setEventStatus("The event database could not be loaded.", "error");
+    return;
+  }
+
+  const levelEvents = database.getChronologicalEvents().slice(0, 4);
+  eventCardDeck.replaceChildren();
+  timelineSlots.replaceChildren();
+  clearSelectedEventCard();
+  timelineScore = 0;
+  eventScore.textContent = "0";
+  setEventStatus("Select a card, then choose a timeline slot.");
+
+  levelEvents.forEach((event) => {
+    timelineSlots.append(createTimelineSlot(event.position - 1));
+  });
+  shuffle(levelEvents).forEach((event) => {
+    eventCardDeck.append(createEventCard(event));
+  });
+}
+
+function beginCardDrag(event, card) {
+  if (card.disabled || event.button !== 0) {
+    return;
+  }
+
+  event.preventDefault();
+  selectEventCard(card);
+  card.setPointerCapture(event.pointerId);
+  dragState = {
+    card,
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    dragging: false,
+    ghost: null
+  };
+}
+
+function moveCardDrag(event) {
+  if (!dragState || dragState.pointerId !== event.pointerId) {
+    return;
+  }
+
+  const distance = Math.hypot(event.clientX - dragState.startX, event.clientY - dragState.startY);
+  if (!dragState.dragging && distance > 8) {
+    dragState.dragging = true;
+    dragState.card.classList.add("is-dragging");
+    dragState.ghost = dragState.card.cloneNode(true);
+    dragState.ghost.className = "event-card event-card-ghost";
+    dragState.ghost.removeAttribute("aria-pressed");
+    dragState.ghost.style.width = `${dragState.card.offsetWidth}px`;
+    document.body.append(dragState.ghost);
+  }
+
+  if (!dragState.dragging) {
+    return;
+  }
+
+  event.preventDefault();
+  dragState.ghost.style.left = `${event.clientX - dragState.ghost.offsetWidth / 2}px`;
+  dragState.ghost.style.top = `${event.clientY - dragState.ghost.offsetHeight / 2}px`;
+
+  timelineSlots.querySelectorAll(".timeline-slot").forEach((slot) => {
+    slot.classList.remove("is-drop-target");
+  });
+  const target = document.elementFromPoint(event.clientX, event.clientY)?.closest(".timeline-slot");
+  if (target && !target.dataset.occupied) {
+    target.classList.add("is-drop-target");
+  }
+}
+
+function finishCardDrag(event, cancelled = false) {
+  if (!dragState || dragState.pointerId !== event.pointerId) {
+    return;
+  }
+
+  const { card, dragging, ghost } = dragState;
+  const target = dragging
+    ? document.elementFromPoint(event.clientX, event.clientY)?.closest(".timeline-slot")
+    : null;
+
+  if (ghost) {
+    ghost.remove();
+  }
+  card.classList.remove("is-dragging");
+  timelineSlots.querySelectorAll(".timeline-slot").forEach((slot) => {
+    slot.classList.remove("is-drop-target");
+  });
+
+  if (!cancelled && dragging && target) {
+    placeEventCard(card, target);
+  } else if (!cancelled && !dragging) {
+    selectEventCard(card);
+  }
+
+  dragState = null;
+}
+
+function endCardDrag(event) {
+  finishCardDrag(event);
+}
+
+function cancelCardDrag(event) {
+  finishCardDrag(event, true);
+}
+
+function placeEventCard(card, slot) {
+  if (!card || card.disabled || slot.dataset.occupied) {
+    setEventStatus("That timeline slot is already filled.", "error");
+    return;
+  }
+
+  const correct = Number(card.dataset.position) === Number(slot.dataset.position);
+  if (correct) {
+    slot.dataset.occupied = "true";
+    slot.classList.add("is-correct");
+    slot.append(card);
+    card.disabled = true;
+    card.setAttribute("aria-disabled", "true");
+    clearSelectedEventCard();
+    timelineScore += 25;
+    eventScore.textContent = String(timelineScore);
+    setEventStatus(`${card.dataset.title} is in the correct chronological position.`, "success");
+  } else {
+    slot.classList.add("is-incorrect");
+    setEventStatus(`${card.dataset.title} does not belong in that slot. Try another position.`, "error");
+    window.setTimeout(() => slot.classList.remove("is-incorrect"), 500);
+  }
 }
 
 function updatePlayer(deltaSeconds) {

@@ -37,10 +37,34 @@
       <p class="welcome-note">Three eras · One unforgettable quest</p>
     </section>
 
-    <section id="gamePanel" class="canvas-panel" aria-label="History Quest game" hidden>
-      <canvas id="gameCanvas" width="960" height="540">
-        Your browser does not support HTML5 Canvas.
-      </canvas>
+    <section id="gamePanel" class="game-panel" aria-label="History Quest game" hidden>
+      <section class="canvas-panel" aria-label="Historical adventure environment">
+        <canvas id="gameCanvas" width="960" height="540">
+          Your browser does not support HTML5 Canvas.
+        </canvas>
+      </section>
+
+      <section class="event-board" aria-labelledby="eventBoardTitle">
+        <div class="event-board-header">
+          <div>
+            <p class="event-board-eyebrow">Timeline Challenge</p>
+            <h2 id="eventBoardTitle">Order the Events</h2>
+          </div>
+          <p class="event-score">Score: <strong id="eventScore">0</strong></p>
+        </div>
+
+        <p id="eventStatus" class="event-status" aria-live="polite">
+          Select a card, then choose a timeline slot.
+        </p>
+
+        <div id="timelineSlots" class="timeline-slots" aria-label="Timeline slots"></div>
+
+        <div class="event-card-heading">
+          <h3>Event Cards</h3>
+          <p>Drag a card or tap it, then tap a slot.</p>
+        </div>
+        <div id="eventCardDeck" class="event-card-deck" aria-label="Event card deck"></div>
+      </section>
     </section>
 
     <section id="instructionsScreen" class="instructions-screen" aria-labelledby="instructionsTitle" hidden>

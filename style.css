@@ -310,6 +310,28 @@ canvas {
   color: #f4d58b;
 }
 
+.event-progress {
+  margin: 0;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid rgba(239, 197, 110, 0.35);
+  border-radius: 999px;
+  color: #cbd8d6;
+  font-family: Arial, sans-serif;
+  white-space: nowrap;
+}
+
+.event-progress strong {
+  color: #86efac;
+}
+
+.event-progress-status {
+  margin: 0.8rem 0 0;
+  color: #8fb3b5;
+  font-family: Arial, sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
 .event-level,
 .event-timer {
   margin: 0.35rem 0 0;

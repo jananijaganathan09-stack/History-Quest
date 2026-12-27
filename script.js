@@ -18,6 +18,8 @@ const levelActionButton = document.getElementById("levelActionButton");
 const eventTutorial = document.getElementById("eventTutorial");
 const eventBoardEyebrow = document.getElementById("eventBoardEyebrow");
 const eventBoardTitle = document.getElementById("eventBoardTitle");
+const eventProgress = document.getElementById("eventProgress");
+const eventTotalScore = document.getElementById("eventTotalScore");
 
 const questions = [
   {
@@ -55,6 +57,8 @@ let stagePhase = 0;
 let selectedEventCard = null;
 let dragState = null;
 let currentLevelEvents = [];
+const progressStorageKey = "historyQuestProgress";
+let levelProgress = loadLevelProgress();
 const movementKeys = new Set();
 const player = {
   x: 105,
@@ -67,6 +71,46 @@ const player = {
   moving: false
 };
 let lastFrameTime = performance.now();
+
+function loadLevelProgress() {
+  const defaultProgress = {
+    unlockedLevel: 1,
+    level1Completed: false,
+    level2Completed: false,
+    level1Score: 0,
+    level2Score: 0
+  };
+
+  try {
+    const storedProgress = window.localStorage.getItem(progressStorageKey);
+    return storedProgress ? { ...defaultProgress, ...JSON.parse(storedProgress) } : defaultProgress;
+  } catch (error) {
+    return defaultProgress;
+  }
+}
+
+function saveLevelProgress() {
+  try {
+    window.localStorage.setItem(progressStorageKey, JSON.stringify(levelProgress));
+  } catch (error) {
+    setEventStatus("Progress could not be saved in this browser.", "error");
+  }
+}
+
+function getTotalScore() {
+  return levelProgress.level1Score + levelProgress.level2Score;
+}
+
+function updateProgressDisplay() {
+  eventTotalScore.textContent = String(getTotalScore());
+  if (levelProgress.level2Completed) {
+    eventProgress.textContent = "Progress: Level 1 complete · Level 2 complete";
+  } else if (levelProgress.level1Completed) {
+    eventProgress.textContent = "Progress: Level 1 complete · Level 2 unlocked";
+  } else {
+    eventProgress.textContent = "Progress: Level 1 available · Level 2 locked";
+  }
+}
 
 function getPlatformRects() {
   return [205, 390, 575, 760].map((baseX, index) => {
@@ -416,6 +460,11 @@ function startGame() {
 }
 
 function startLevel(levelNumber) {
+  if (levelNumber > levelProgress.unlockedLevel) {
+    setEventStatus("Level 2 is locked. Complete Level 1 to unlock it.", "error");
+    return false;
+  }
+
   stopTimer();
   currentLevel = levelNumber;
   stagePhase = 0;
@@ -439,6 +488,8 @@ function startLevel(levelNumber) {
     eventTimer.hidden = true;
     eventTutorial.hidden = false;
   }
+  updateProgressDisplay();
+  return true;
 }
 
 function updateTimerDisplay() {
@@ -803,15 +854,30 @@ function completeLevel(message) {
   setEventStatus(message, "success");
 
   if (currentLevel === 1) {
+    levelProgress.level1Completed = true;
+    levelProgress.level1Score = Math.max(levelProgress.level1Score, timelineScore);
+    levelProgress.unlockedLevel = 2;
+    saveLevelProgress();
+    updateProgressDisplay();
     levelActionButton.textContent = "Start Challenge";
+    setEventStatus("Level 1 complete! Timeline Hall mastered. Level 2 unlocked.", "success");
   } else {
+    levelProgress.level2Completed = true;
+    levelProgress.level2Score = Math.max(levelProgress.level2Score, timelineScore);
+    saveLevelProgress();
+    updateProgressDisplay();
     levelActionButton.textContent = "Play Challenge Again";
+    setEventStatus("Level 2 complete! The Shifting Time Bridge has been mastered.", "success");
   }
   levelActionButton.hidden = false;
 }
 
 levelActionButton.addEventListener("click", () => {
-  startLevel(2);
+  if (currentLevel === 1) {
+    startLevel(2);
+  } else if (levelProgress.unlockedLevel >= 2) {
+    startLevel(2);
+  }
 });
 
 function updatePlayer(deltaSeconds) {

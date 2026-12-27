@@ -364,6 +364,28 @@ canvas {
   color: #fda4af;
 }
 
+.event-tutorial {
+  margin: 0 0 1.2rem;
+  padding: 1rem 1.15rem;
+  border-left: 4px solid #efc56e;
+  border-radius: 8px;
+  background: rgba(239, 197, 110, 0.09);
+}
+
+.event-tutorial strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: #f4d58b;
+  font-family: Arial, sans-serif;
+}
+
+.event-tutorial p {
+  margin: 0;
+  color: #cbd8d6;
+  font-family: Arial, sans-serif;
+  line-height: 1.5;
+}
+
 .timeline-slots {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

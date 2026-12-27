@@ -15,6 +15,9 @@ const eventLevel = document.getElementById("eventLevel");
 const eventTimer = document.getElementById("eventTimer");
 const eventTime = document.getElementById("eventTime");
 const levelActionButton = document.getElementById("levelActionButton");
+const eventTutorial = document.getElementById("eventTutorial");
+const eventBoardEyebrow = document.getElementById("eventBoardEyebrow");
+const eventBoardTitle = document.getElementById("eventBoardTitle");
 
 const questions = [
   {
@@ -46,9 +49,9 @@ let levelMistakes = 0;
 let perfectBonusAwarded = false;
 let currentLevel = 1;
 let levelState = "playing";
-let levelStartPosition = 1;
 let timeRemaining = 60;
 let timerIntervalId = null;
+let stagePhase = 0;
 let selectedEventCard = null;
 let dragState = null;
 let currentLevelEvents = [];
@@ -133,13 +136,14 @@ function drawAdventureScene() {
   context.closePath();
   context.fill();
 
+  const geometryShift = currentLevel === 2 ? Math.sin(stagePhase) * 12 : 0;
   context.strokeStyle = "#f3d184";
   context.lineWidth = 7;
   context.lineCap = "round";
   context.beginPath();
   context.moveTo(150, 283);
-  context.bezierCurveTo(290, 238, 410, 305, 525, 270);
-  context.bezierCurveTo(660, 228, 735, 280, 835, 252);
+  context.bezierCurveTo(290, 238 + geometryShift, 410, 305 - geometryShift, 525, 270);
+  context.bezierCurveTo(660, 228 + geometryShift, 735, 280 - geometryShift, 835, 252);
   context.stroke();
 
   context.strokeStyle = "#4d3728";
@@ -147,18 +151,26 @@ function drawAdventureScene() {
   context.setLineDash([8, 11]);
   context.beginPath();
   context.moveTo(150, 283);
-  context.bezierCurveTo(290, 238, 410, 305, 525, 270);
-  context.bezierCurveTo(660, 228, 735, 280, 835, 252);
+  context.bezierCurveTo(290, 238 + geometryShift, 410, 305 - geometryShift, 525, 270);
+  context.bezierCurveTo(660, 228 + geometryShift, 735, 280 - geometryShift, 835, 252);
   context.stroke();
   context.setLineDash([]);
 
-  [205, 390, 575, 760].forEach((x, index) => {
+  [205, 390, 575, 760].forEach((baseX, index) => {
+    const platformShift = currentLevel === 2
+      ? Math.sin(stagePhase + index * 1.15) * 14
+      : 0;
+    const platformLift = currentLevel === 2
+      ? Math.sin(stagePhase * 0.8 + index) * 5
+      : 0;
+    const x = baseX + platformShift;
+    const platformY = 276 + platformLift;
     context.fillStyle = "#60452f";
-    context.fillRect(x - 48, 286, 96, 18);
+    context.fillRect(x - 48, platformY + 10, 96, 18);
     context.fillStyle = index % 2 === 0 ? "#d5b06f" : "#b98c50";
-    context.fillRect(x - 42, 276, 84, 12);
+    context.fillRect(x - 42, platformY, 84, 12);
     context.beginPath();
-    context.arc(x, 275, 8, 0, Math.PI * 2);
+    context.arc(x, platformY - 1, 8, 0, Math.PI * 2);
     context.fill();
   });
 
@@ -390,6 +402,7 @@ function startGame() {
 function startLevel(levelNumber) {
   stopTimer();
   currentLevel = levelNumber;
+  stagePhase = 0;
   levelState = "playing";
   timelineScore = 0;
   levelMistakes = 0;
@@ -399,10 +412,16 @@ function startLevel(levelNumber) {
   levelActionButton.hidden = true;
 
   if (levelNumber === 2) {
+    eventBoardEyebrow.textContent = "Shifting Time Bridge";
+    eventBoardTitle.textContent = "Cross the Moving Bridge";
     eventTimer.hidden = false;
+    eventTutorial.hidden = true;
     startTimer();
   } else {
+    eventBoardEyebrow.textContent = "Beginner's Timeline Hall";
+    eventBoardTitle.textContent = "Order the Events";
     eventTimer.hidden = true;
+    eventTutorial.hidden = false;
   }
 }
 
@@ -477,7 +496,7 @@ function validateChronologicalSequence() {
 
   const playerSequence = placedCards.map((card) => Number(card.dataset.levelPosition));
   const correctSequence = currentLevelEvents
-    .map((event) => event.position - levelStartPosition + 1)
+    .map((event) => event.levelPosition)
     .sort((first, second) => first - second);
   const sequenceIsCorrect = playerSequence.every(
     (position, index) => position === correctSequence[index]
@@ -536,7 +555,7 @@ function createEventCard(event) {
   card.type = "button";
   card.className = "event-card";
   card.dataset.position = String(event.position);
-  card.dataset.levelPosition = String(event.position - levelStartPosition + 1);
+  card.dataset.levelPosition = String(event.levelPosition);
   card.dataset.title = event.title;
   card.setAttribute("aria-label", `${event.title}. ${event.explanation}`);
   card.setAttribute("aria-pressed", "false");
@@ -589,9 +608,14 @@ function initializeEventCards(levelNumber = 1) {
     return;
   }
 
-  const levelStartIndex = (levelNumber - 1) * 4;
-  currentLevelEvents = database.getChronologicalEvents().slice(levelStartIndex, levelStartIndex + 4);
-  levelStartPosition = currentLevelEvents[0].position;
+  const levelPositions = levelNumber === 1
+    ? [23, 24, 29, 30]
+    : [9, 10, 11, 12];
+  currentLevelEvents = levelPositions
+    .map((position) => database.getByPosition(position))
+    .filter(Boolean)
+    .sort((first, second) => first.position - second.position)
+    .map((event, index) => ({ ...event, levelPosition: index + 1 }));
   eventCardDeck.replaceChildren();
   timelineSlots.replaceChildren();
   clearSelectedEventCard();
@@ -599,8 +623,10 @@ function initializeEventCards(levelNumber = 1) {
   levelMistakes = 0;
   perfectBonusAwarded = false;
   eventScore.textContent = "0";
-  eventLevel.textContent = levelNumber === 1 ? "Level 1 · Practice" : "Level 2 · Challenge";
-  setEventStatus("Select a card, then choose a timeline slot.");
+  eventLevel.textContent = levelNumber === 1 ? "Level 1 · Timeline Hall" : "Level 2 · Challenge";
+  setEventStatus(levelNumber === 1
+    ? "Welcome to the Timeline Hall. Select a familiar event card, then choose a slot."
+    : "The bridge shifts gently. Place all four challenging events in the correct order.");
 
   for (let position = 1; position <= 4; position += 1) {
     timelineSlots.append(createTimelineSlot(position));
@@ -810,6 +836,9 @@ function gameLoop(time) {
 
   if (!gamePanel.hidden && gameState === "question") {
     updatePlayer(deltaSeconds);
+    if (currentLevel === 2) {
+      stagePhase += deltaSeconds * 1.15;
+    }
   }
 
   render();

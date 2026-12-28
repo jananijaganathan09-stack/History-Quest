@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Cryo Pantograph - a single-screen cryogenic vault rhythm puzzle.">
+  <title>Cryo Pantograph</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <section class="game-frame" aria-labelledby="gameTitle">
+      <header class="game-header">
+        <div>
+          <p class="eyebrow">Vault Protocol 07</p>
+          <h1 id="gameTitle">Cryo Pantograph</h1>
+        </div>
+        <p class="game-subtitle">Synchronize the frozen locks before the vault seals.</p>
+      </header>
+
+      <div class="canvas-wrap">
+        <canvas id="gameCanvas" width="960" height="540">
+          Your browser does not support HTML5 Canvas.
+        </canvas>
+
+        <div class="hud" aria-live="polite">
+          <div class="hud-item">
+            <span>Score</span>
+            <strong id="scoreValue">0000</strong>
+          </div>
+          <div class="hud-item">
+            <span>Vault Stability</span>
+            <strong id="stabilityValue">100%</strong>
+          </div>
+          <div class="hud-item">
+            <span>Sequence</span>
+            <strong id="sequenceValue">READY</strong>
+          </div>
+          <div class="hud-item">
+            <span>Timing</span>
+            <strong id="timingValue">96 BPM</strong>
+          </div>
+        </div>
+
+        <div id="startOverlay" class="start-overlay">
+          <p id="overlayKicker" class="overlay-kicker">Cryogenic Rhythm Puzzle</p>
+          <h2 id="overlayTitle">Awaken the Pantograph</h2>
+          <p id="overlayDescription">Match the four vault pulses as they reach the synchronization line.</p>
+          <div id="stateActions" class="state-actions">
+            <button id="startButton" class="primary-button" type="button">Start</button>
+            <button id="secondaryButton" class="secondary-button" type="button">Tutorial</button>
+            <button id="mainMenuButton" class="text-button" type="button" hidden>Main Menu</button>
+          </div>
+          <div id="levelSelectActions" class="state-actions level-select-actions" hidden>
+            <button id="levelOneButton" class="primary-button" type="button">Level 1</button>
+            <button id="levelTwoButton" class="secondary-button" type="button">Level 2</button>
+          </div>
+        </div>
+
+        <div id="message" class="game-message" role="status" aria-live="polite"></div>
+        <div id="tutorialPanel" class="tutorial-panel" hidden>
+          <p id="tutorialStep" class="tutorial-step">Step 1 of 4</p>
+          <h2 id="tutorialTitle">Align the Linkage</h2>
+          <p id="tutorialInstruction">
+            Move the pantograph anchor to the cyan alignment target.
+          </p>
+          <button id="tutorialContinueButton" class="primary-button" type="button" hidden>
+            Continue
+          </button>
+        </div>
+      </div>
+
+      <footer class="controls">
+        <div id="inputHints" class="input-hints" aria-label="Game input hints">
+          <p><strong>Steer</strong> <span>Arrow keys</span> / pointer</p>
+          <p><strong>Right lane</strong> <span>N / M</span> + <span>Y / H</span></p>
+          <p><strong>Scale</strong> <span>Q / E</span> / wheel</p>
+          <p><strong>Right scale</strong> <span>R / T</span></p>
+          <p><strong>Rhythm</strong> <span>D / F / J / K</span> / click lane</p>
+          <p><strong>Start pulse</strong> <span>Space</span> / click core</p>
+          <p><strong>Pause</strong> <span>Esc</span></p>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <script src="models.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
